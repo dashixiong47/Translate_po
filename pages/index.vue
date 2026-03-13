@@ -3,7 +3,7 @@
     <el-card class="translation-card">
       <template #header>
         <div class="flex items-center justify-between">
-          <el-button 
+          <el-button
             @click="dialogVisible = true"
             v-tooltip="'导入 .po 格式的翻译文件'"
           >
@@ -13,8 +13,8 @@
             <el-tag type="info" size="small">提示</el-tag>
             服务器在国外访问DeepSeek可能会失败,可以多试几次 "一键自动翻译"
           </div>
-          <el-button 
-            @click="settingVisible = true" 
+          <el-button
+            @click="settingVisible = true"
             type="primary"
             v-tooltip="'配置 API Key、模型和重试参数'"
           >
@@ -25,15 +25,15 @@
       <template #default>
         <div class="card-content">
           <div class="toolbar">
-            <el-button 
-              class="mr-[10px]" 
-              type="danger" 
+            <el-button
+              class="mr-[10px]"
+              type="danger"
               @click="reset"
               v-tooltip="'清除所有翻译结果和缓存'"
             >
               <el-icon><Refresh /></el-icon> 还原
             </el-button>
-            
+
             <!-- 语言选择下拉框 -->
             <el-select
               v-model="targetLanguage"
@@ -71,9 +71,11 @@
               inline-prompt
               active-text="同步"
               inactive-text="异步"
-              v-tooltip="'同步模式会等待每批翻译完成后再继续,异步模式会同时发起多个翻译请求'"
+              v-tooltip="
+                '同步模式会等待每批翻译完成后再继续,异步模式会同时发起多个翻译请求'
+              "
             />
-            
+
             <el-button
               :disabled="autoTranslating || !tableData.length"
               @click="autoTranslation(false)"
@@ -82,9 +84,9 @@
               v-tooltip="'自动翻译所有未翻译的项,已翻译的项会被跳过'"
             >
               <el-icon v-if="!autoTranslating"><Promotion /></el-icon>
-              {{ autoTranslating ? '翻译中...' : '一键自动翻译' }}
+              {{ autoTranslating ? "翻译中..." : "一键自动翻译" }}
             </el-button>
-            
+
             <!-- 重新全部翻译按钮 -->
             <el-button
               :disabled="autoTranslating || !tableData.length"
@@ -94,9 +96,9 @@
               v-tooltip="'清除所有已有翻译,从头开始重新翻译全部内容'"
             >
               <el-icon v-if="!autoTranslating"><RefreshRight /></el-icon>
-              {{ autoTranslating ? '翻译中...' : '重新全部翻译' }}
+              {{ autoTranslating ? "翻译中..." : "重新全部翻译" }}
             </el-button>
-            
+
             <!-- 重新翻译失败项按钮 -->
             <el-button
               v-if="failedCount > 0"
@@ -115,17 +117,26 @@
               :loading="selectTranslating"
               @click="translateSelected"
               type="primary"
-              v-tooltip="selectedRows.length ? `翻译选中的 ${selectedRows.length} 项` : '请先在表格中选择要翻译的项'"
+              v-tooltip="
+                selectedRows.length
+                  ? `翻译选中的 ${selectedRows.length} 项`
+                  : '请先在表格中选择要翻译的项'
+              "
             >
               <el-icon v-if="!selectTranslating"><Select /></el-icon>
-              翻译选中项 {{ selectedRows.length ? `(${selectedRows.length})` : '' }}
+              翻译选中项
+              {{ selectedRows.length ? `(${selectedRows.length})` : "" }}
             </el-button>
-            
-            <el-button 
-              @click="exportPo" 
+
+            <el-button
+              @click="exportPo"
               type="success"
               :disabled="!translatedCount"
-              v-tooltip="translatedCount ? `导出当前页面的 ${translatedCount} 条翻译结果` : '当前页面没有可导出的翻译内容'"
+              v-tooltip="
+                translatedCount
+                  ? `导出当前页面的 ${translatedCount} 条翻译结果`
+                  : '当前页面没有可导出的翻译内容'
+              "
             >
               导出翻译<el-icon class="el-icon--right"><Download /></el-icon>
             </el-button>
@@ -133,32 +144,32 @@
 
           <!-- 翻译统计信息 -->
           <div v-if="tableData.length" class="statistics">
-            <el-statistic 
-              title="总数" 
+            <el-statistic
+              title="总数"
               :value="tableData.length"
               v-tooltip="'当前页面的总条目数'"
             />
-            <el-statistic 
-              title="已翻译" 
-              :value="translatedCount" 
+            <el-statistic
+              title="已翻译"
+              :value="translatedCount"
               :value-style="{ color: '#67C23A' }"
               v-tooltip="'已成功翻译的条目数'"
             />
-            <el-statistic 
-              title="未翻译" 
-              :value="untranslatedCount" 
+            <el-statistic
+              title="未翻译"
+              :value="untranslatedCount"
               :value-style="{ color: '#E6A23C' }"
               v-tooltip="'还未开始翻译的条目数'"
             />
-            <el-statistic 
-              title="失败" 
-              :value="failedCount" 
+            <el-statistic
+              title="失败"
+              :value="failedCount"
               :value-style="{ color: '#F56C6C' }"
               v-tooltip="'翻译失败的条目数,可以点击重试'"
             />
-            <el-statistic 
-              title="翻译中" 
-              :value="translatingCount" 
+            <el-statistic
+              title="翻译中"
+              :value="translatingCount"
               :value-style="{ color: '#409EFF' }"
               v-tooltip="'正在进行翻译的条目数'"
             />
@@ -166,14 +177,20 @@
 
           <!-- 翻译进度提示 -->
           <div v-if="translationProgress.total > 0" class="progress-bar">
-            <el-progress 
-              :percentage="translationProgress.percentage" 
+            <el-progress
+              :percentage="translationProgress.percentage"
               :status="translationProgress.status"
-              v-tooltip="`翻译进度: ${translationProgress.translated}/${translationProgress.total}`"
+              v-tooltip="
+                `翻译进度: ${translationProgress.translated}/${translationProgress.total}`
+              "
             >
               <span class="text-sm">
-                {{ translationProgress.translated }} / {{ translationProgress.total }}
-                <span v-if="translationProgress.failed > 0" class="text-red-500">
+                {{ translationProgress.translated }} /
+                {{ translationProgress.total }}
+                <span
+                  v-if="translationProgress.failed > 0"
+                  class="text-red-500"
+                >
                   (失败: {{ translationProgress.failed }})
                 </span>
               </span>
@@ -202,27 +219,33 @@
           <div class="virtual-table-container">
             <!-- 表头 -->
             <div class="table-header">
-              <div class="header-cell" style="width: 50px; flex-shrink: 0;">
-                <el-checkbox 
-                  v-model="selectAll" 
+              <div class="header-cell" style="width: 50px; flex-shrink: 0">
+                <el-checkbox
+                  v-model="selectAll"
                   @change="handleSelectAll"
                   v-tooltip="'全选/取消全选'"
                 />
               </div>
-              <div class="header-cell" style="width: 300px; flex-shrink: 0;">原文</div>
-              <div class="header-cell" style="flex: 1;">翻译后的内容</div>
-              <div class="header-cell" style="width: 100px; flex-shrink: 0;">状态</div>
-              <div class="header-cell" style="width: 120px; flex-shrink: 0;">操作</div>
+              <div class="header-cell" style="width: 300px; flex-shrink: 0">
+                原文
+              </div>
+              <div class="header-cell" style="flex: 1">翻译后的内容</div>
+              <div class="header-cell" style="width: 100px; flex-shrink: 0">
+                状态
+              </div>
+              <div class="header-cell" style="width: 120px; flex-shrink: 0">
+                操作
+              </div>
             </div>
 
             <!-- 虚拟滚动内容 -->
-            <div 
-              class="table-body" 
+            <div
+              class="table-body"
               ref="scrollContainer"
               @scroll="handleScroll"
             >
-              <div 
-                class="table-content" 
+              <div
+                class="table-content"
                 :style="{ height: `${totalHeight}px`, position: 'relative' }"
               >
                 <div
@@ -230,17 +253,17 @@
                   :key="item.context"
                   class="table-row"
                   :class="{ 'row-selected': isRowSelected(item.row) }"
-                  :style="{ 
+                  :style="{
                     transform: `translateY(${item.top}px)`,
                     position: 'absolute',
                     width: '100%',
-                    height: `${rowHeight}px`
+                    height: `${rowHeight}px`,
                   }"
                   @click="handleRowClick(item.row, $event)"
                 >
                   <!-- 选择框 -->
-                  <div class="table-cell" style="width: 50px; flex-shrink: 0;">
-                    <el-checkbox 
+                  <div class="table-cell" style="width: 50px; flex-shrink: 0">
+                    <el-checkbox
                       :model-value="isRowSelected(item.row)"
                       @click.stop
                       @change="handleRowSelect(item.row, $event)"
@@ -248,15 +271,14 @@
                   </div>
 
                   <!-- 原文 -->
-                  <div class="table-cell" style="width: 300px; flex-shrink: 0;">
-                    <pre 
-                      class="cell-content"
-                      v-tooltip="'原文内容'"
-                    >{{ item.row.msgid }}</pre>
+                  <div class="table-cell" style="width: 300px; flex-shrink: 0">
+                    <pre class="cell-content" v-tooltip="'原文内容'">{{
+                      item.row.msgid
+                    }}</pre>
                   </div>
 
                   <!-- 翻译内容 -->
-                  <div class="table-cell" style="flex: 1;">
+                  <div class="table-cell" style="flex: 1">
                     <el-input
                       type="textarea"
                       :autosize="{ minRows: 1, maxRows: 3 }"
@@ -269,9 +291,9 @@
                   </div>
 
                   <!-- 状态 -->
-                  <div class="table-cell" style="width: 100px; flex-shrink: 0;">
-                    <el-tag 
-                      :type="getState(item.row.context).type" 
+                  <div class="table-cell" style="width: 100px; flex-shrink: 0">
+                    <el-tag
+                      :type="getState(item.row.context).type"
                       size="small"
                       v-tooltip="getStateTooltip(item.row.context)"
                     >
@@ -280,15 +302,19 @@
                   </div>
 
                   <!-- 操作 -->
-                  <div class="table-cell" style="width: 120px; flex-shrink: 0;">
+                  <div class="table-cell" style="width: 120px; flex-shrink: 0">
                     <el-button
                       :loading="translating[item.row.context]"
                       @click.stop="translation(item.row)"
                       type="primary"
                       size="small"
-                      v-tooltip="translating[item.row.context] ? '翻译进行中,请稍候...' : '点击翻译此条目'"
+                      v-tooltip="
+                        translating[item.row.context]
+                          ? '翻译进行中,请稍候...'
+                          : '点击翻译此条目'
+                      "
                     >
-                      {{ translating[item.row.context] ? '翻译中...' : '翻译' }}
+                      {{ translating[item.row.context] ? "翻译中..." : "翻译" }}
                     </el-button>
                   </div>
                 </div>
@@ -298,13 +324,9 @@
         </div>
       </template>
     </el-card>
-    
+
     <!-- 上传文件弹窗 -->
-    <el-dialog
-      v-model="dialogVisible"
-      title="上传文件"
-      width="500"
-    >
+    <el-dialog v-model="dialogVisible" title="上传文件" width="500">
       <el-upload
         drag
         v-model:file-list="fileList"
@@ -323,8 +345,8 @@
       </el-upload>
       <template #footer>
         <div class="flex justify-center">
-          <el-button 
-            type="primary" 
+          <el-button
+            type="primary"
             @click="dialogVisible = false"
             v-tooltip="'关闭上传窗口'"
           >
@@ -333,17 +355,13 @@
         </div>
       </template>
     </el-dialog>
-    
+
     <!-- 设置弹窗 -->
-    <el-dialog
-      v-model="settingVisible"
-      title="设置"
-      width="500"
-    >
+    <el-dialog v-model="settingVisible" title="设置" width="500">
       <el-form :model="settings" label-width="100px" style="max-width: 600px">
         <el-form-item label="AI服务">
-          <el-select 
-            v-model="settings.ai" 
+          <el-select
+            v-model="settings.ai"
             placeholder="请选择AI"
             v-tooltip="'选择使用的AI翻译服务'"
           >
@@ -356,8 +374,8 @@
           </el-select>
         </el-form-item>
         <el-form-item label="模型">
-          <el-select 
-            v-model="settings.model" 
+          <el-select
+            v-model="settings.model"
             placeholder="请选择模型"
             v-tooltip="'选择具体的AI模型,不同模型效果和速度可能不同'"
           >
@@ -409,8 +427,8 @@
       </el-form>
       <template #footer>
         <div class="flex justify-center">
-          <el-button 
-            type="primary" 
+          <el-button
+            type="primary"
             @click="saveSetting"
             v-tooltip="'保存设置到本地存储'"
           >
@@ -424,27 +442,27 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
-import { 
-  Upload, 
-  UploadFilled, 
-  Download, 
-  Refresh, 
+import {
+  Upload,
+  UploadFilled,
+  Download,
+  Refresh,
   RefreshRight,
   Warning,
   Promotion,
-  Select
+  Select,
 } from "@element-plus/icons-vue";
-import { ElNotification, ElMessage, ElMessageBox } from 'element-plus';
+import { ElNotification, ElMessage, ElMessageBox } from "element-plus";
 
 // 自定义指令：tooltip
 const vTooltip = {
   mounted(el, binding) {
-    el.setAttribute('title', binding.value);
-    el.style.cursor = 'pointer';
+    el.setAttribute("title", binding.value);
+    el.style.cursor = "pointer";
   },
   updated(el, binding) {
-    el.setAttribute('title', binding.value);
-  }
+    el.setAttribute("title", binding.value);
+  },
 };
 
 const fileList = ref([]);
@@ -503,7 +521,7 @@ const tableData = ref([]);
 const selectTranslating = ref(false);
 const retryingFailed = ref(false);
 let size = ref(1000);
-let isSync = ref(false);
+let isSync = ref(true);
 const autoTranslating = ref(false);
 let cache = {};
 
@@ -517,7 +535,7 @@ const translationProgress = ref({
   translated: 0,
   failed: 0,
   percentage: 0,
-  status: ''
+  status: "",
 });
 
 // 虚拟滚动计算
@@ -541,7 +559,7 @@ const visibleItems = computed(() => {
     items.push({
       row: tableData.value[i],
       context: tableData.value[i].context,
-      top: i * rowHeight
+      top: i * rowHeight,
     });
   }
   return items;
@@ -576,7 +594,8 @@ const failedCount = computed(() => {
 });
 
 const translatingCount = computed(() => {
-  return Object.keys(translating.value).filter(key => translating.value[key]).length;
+  return Object.keys(translating.value).filter((key) => translating.value[key])
+    .length;
 });
 
 const aiList = ref([
@@ -603,14 +622,14 @@ const aiModel = ref({
 const handleRowClick = (row, event) => {
   // 如果点击的是输入框、按钮等交互元素，不触发行选择
   const target = event.target;
-  const isInteractiveElement = 
-    target.tagName === 'TEXTAREA' || 
-    target.tagName === 'INPUT' || 
-    target.tagName === 'BUTTON' ||
-    target.closest('.el-button') ||
-    target.closest('.el-input') ||
-    target.closest('.el-checkbox');
-  
+  const isInteractiveElement =
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "INPUT" ||
+    target.tagName === "BUTTON" ||
+    target.closest(".el-button") ||
+    target.closest(".el-input") ||
+    target.closest(".el-checkbox");
+
   if (isInteractiveElement) {
     return;
   }
@@ -622,7 +641,7 @@ const handleRowClick = (row, event) => {
 
 // 虚拟表格相关方法
 const isRowSelected = (row) => {
-  return selectedRows.value.some(r => r.context === row.context);
+  return selectedRows.value.some((r) => r.context === row.context);
 };
 
 const handleRowSelect = (row, checked) => {
@@ -631,7 +650,9 @@ const handleRowSelect = (row, checked) => {
       selectedRows.value.push(row);
     }
   } else {
-    selectedRows.value = selectedRows.value.filter(r => r.context !== row.context);
+    selectedRows.value = selectedRows.value.filter(
+      (r) => r.context !== row.context
+    );
   }
   updateSelectAll();
 };
@@ -645,8 +666,9 @@ const handleSelectAll = (checked) => {
 };
 
 const updateSelectAll = () => {
-  selectAll.value = tableData.value.length > 0 && 
-                    selectedRows.value.length === tableData.value.length;
+  selectAll.value =
+    tableData.value.length > 0 &&
+    selectedRows.value.length === tableData.value.length;
 };
 
 const getTranslation = (row) => {
@@ -696,20 +718,38 @@ const getStateTooltip = (msgid) => {
 };
 
 const clearCache = () => {
+  // 记录切换前的语言，用于取消时恢复
+  const previousLanguage =
+    localStorage.getItem("targetLanguage") || "Simplified Chinese";
+
   ElMessageBox.confirm(
-    '清空缓存将删除所有已缓存的翻译结果,确定要继续吗?',
-    '警告',
+    "切换语言将清除所有已有翻译结果和缓存,确定要继续吗?",
+    "警告",
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
     }
-  ).then(() => {
-    cache = {};
-    ElMessage.success('缓存已清空');
-  }).catch(() => {
-    ElMessage.info('已取消清空缓存');
-  });
+  )
+    .then(() => {
+      cache = {};
+      changeMsgstr.value = {};
+      failTranslating.value = {};
+      translationProgress.value = {
+        total: 0,
+        translated: 0,
+        failed: 0,
+        percentage: 0,
+        status: "",
+      };
+      localStorage.setItem("targetLanguage", targetLanguage.value);
+      ElMessage.success("已切换语言,翻译内容已清空");
+    })
+    .catch(() => {
+      // 用户取消，回滚语言选择
+      targetLanguage.value = previousLanguage;
+      ElMessage.info("已取消切换语言");
+    });
 };
 
 onMounted(() => {
@@ -717,74 +757,72 @@ onMounted(() => {
   if (settingsStr) {
     settings.value = { ...settings.value, ...JSON.parse(settingsStr) };
   }
-  
+
   const savedLanguage = localStorage.getItem("targetLanguage");
   if (savedLanguage) {
     targetLanguage.value = savedLanguage;
   }
-  
+
   const savedSize = localStorage.getItem("batchSize");
   if (savedSize) {
     size.value = parseInt(savedSize);
   }
 
   // 监听窗口大小变化
-  window.addEventListener('resize', updateContainerHeight);
+  window.addEventListener("resize", updateContainerHeight);
   nextTick(() => {
     updateContainerHeight();
   });
 });
 
 onUnmounted(() => {
-  window.removeEventListener('resize', updateContainerHeight);
+  window.removeEventListener("resize", updateContainerHeight);
 });
 
-watch(targetLanguage, (newVal) => {
-  localStorage.setItem("targetLanguage", newVal);
-});
+// watch(targetLanguage, (newVal) => {
+//   localStorage.setItem("targetLanguage", newVal);
+// });
 
 watch(size, (newVal) => {
   localStorage.setItem("batchSize", newVal.toString());
 });
 
 const reset = () => {
-  ElMessageBox.confirm(
-    '还原将清除所有翻译结果和缓存,确定要继续吗?',
-    '警告',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-    }
-  ).then(() => {
-    cache = {};
-    changeMsgstr.value = {};
-    failTranslating.value = {};
-    selectTranslating.value = false;
-    autoTranslating.value = false;
-    selectedRows.value = [];
-    selectAll.value = false;
-    translationProgress.value = {
-      total: 0,
-      translated: 0,
-      failed: 0,
-      percentage: 0,
-      status: ''
-    };
-    ElMessage.success('已还原所有数据');
-  }).catch(() => {
-    ElMessage.info('已取消还原操作');
-  });
+  ElMessageBox.confirm("还原将清除所有翻译结果和缓存,确定要继续吗?", "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
+  })
+    .then(() => {
+      cache = {};
+      changeMsgstr.value = {};
+      failTranslating.value = {};
+      selectTranslating.value = false;
+      autoTranslating.value = false;
+      selectedRows.value = [];
+      selectAll.value = false;
+      translationProgress.value = {
+        total: 0,
+        translated: 0,
+        failed: 0,
+        percentage: 0,
+        status: "",
+      };
+      ElMessage.success("已还原所有数据");
+    })
+    .catch(() => {
+      ElMessage.info("已取消还原操作");
+    });
 };
 
 const saveSetting = () => {
   if (!settings.value.apiKey) {
-    ElMessage.warning('请输入API Key');
+    ElMessage.warning("请输入API Key");
     return;
   }
   settingVisible.value = false;
   localStorage.setItem("settings", JSON.stringify(settings.value));
-  ElMessage.success('设置已保存');
+  ElMessage.success("设置已保存");
 };
 
 const handleSuccess = (response, file, fileList) => {
@@ -797,7 +835,7 @@ const handleSuccess = (response, file, fileList) => {
       tableData.value = response.allTranslations[0].translations;
     }
     ElMessage.success(`成功导入 ${response.allTranslations.length} 个文件`);
-    
+
     nextTick(() => {
       updateContainerHeight();
     });
@@ -813,7 +851,9 @@ const handleSuccess = (response, file, fileList) => {
 const changeTab = (item) => {
   nextTick(() => {
     tabsValue.value = item.paneName;
-    const index = allTranslations.value.findIndex(t => t.fileName === item.paneName);
+    const index = allTranslations.value.findIndex(
+      (t) => t.fileName === item.paneName
+    );
     if (index !== -1) {
       tableData.value = allTranslations.value[index].translations;
       selectedRows.value = [];
@@ -858,13 +898,16 @@ const statusChange = (value, row) => {
   }
 };
 
-const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const processTranslationQueue = async () => {
-  while (translationQueue.length > 0 && activeTranslations < settings.value.concurrentLimit) {
+  while (
+    translationQueue.length > 0 &&
+    activeTranslations < settings.value.concurrentLimit
+  ) {
     const task = translationQueue.shift();
     activeTranslations++;
-    
+
     task().finally(() => {
       activeTranslations--;
       processTranslationQueue();
@@ -875,9 +918,9 @@ const processTranslationQueue = async () => {
 const translation = async (row, retryCount = 0) => {
   if (settings.value.apiKey === "") {
     ElNotification({
-      title: '提示',
-      message: '请先设置API Key',
-      type: 'warning'
+      title: "提示",
+      message: "请先设置API Key",
+      type: "warning",
     });
     return;
   }
@@ -888,7 +931,7 @@ const translation = async (row, retryCount = 0) => {
   const outputs = [];
   const placeholdersList = [];
   let cacheKeys = {};
-  
+
   rows.forEach((item) => {
     if (!cacheKeys[item.msgid]) {
       cacheKeys[item.msgid] = [item.context];
@@ -898,7 +941,7 @@ const translation = async (row, retryCount = 0) => {
   });
 
   let keys = Object.keys(cacheKeys);
-  
+
   keys.forEach((item) => {
     if (cache[item]) {
       cacheKeys[item].forEach((context) => {
@@ -915,7 +958,7 @@ const translation = async (row, retryCount = 0) => {
       delete cacheKeys[item];
       return;
     }
-    
+
     const input = item;
     const regex = /{([^}]+)}/g;
 
@@ -969,7 +1012,8 @@ const translation = async (row, retryCount = 0) => {
         if (!changeMsgstr.value[tabsValue.value]) {
           changeMsgstr.value[tabsValue.value] = {};
         }
-        changeMsgstr.value[tabsValue.value][context] = restoredTranslations[index];
+        changeMsgstr.value[tabsValue.value][context] =
+          restoredTranslations[index];
         if (translating.value.hasOwnProperty(context)) {
           delete translating.value[context];
         }
@@ -981,26 +1025,30 @@ const translation = async (row, retryCount = 0) => {
     });
 
     selectTranslating.value = false;
-    
+
     if (translationProgress.value.total > 0) {
       translationProgress.value.translated += rows.length;
       translationProgress.value.percentage = Math.round(
-        (translationProgress.value.translated / translationProgress.value.total) * 100
+        (translationProgress.value.translated /
+          translationProgress.value.total) *
+          100
       );
-      if (translationProgress.value.translated >= translationProgress.value.total) {
-        translationProgress.value.status = translationProgress.value.failed > 0 ? 'warning' : 'success';
+      if (
+        translationProgress.value.translated >= translationProgress.value.total
+      ) {
+        translationProgress.value.status =
+          translationProgress.value.failed > 0 ? "warning" : "success";
       }
     }
-    
   } catch (error) {
-    console.error('翻译错误:', error);
-    
+    console.error("翻译错误:", error);
+
     if (retryCount < settings.value.maxRetries) {
       console.log(`重试第 ${retryCount + 1} 次...`);
       await sleep(settings.value.retryDelay);
       return translation(row, retryCount + 1);
     }
-    
+
     rows.forEach((item) => {
       translating.value[item.context] = false;
       failTranslating.value[item.context] = true;
@@ -1008,24 +1056,26 @@ const translation = async (row, retryCount = 0) => {
         delete changeMsgstr.value[tabsValue.value][item.context];
       }
     });
-    
+
     if (translationProgress.value.total > 0) {
       translationProgress.value.failed += rows.length;
       translationProgress.value.translated += rows.length;
       translationProgress.value.percentage = Math.round(
-        (translationProgress.value.translated / translationProgress.value.total) * 100
+        (translationProgress.value.translated /
+          translationProgress.value.total) *
+          100
       );
-      translationProgress.value.status = 'exception';
+      translationProgress.value.status = "exception";
     }
-    
+
     selectTranslating.value = false;
-    
+
     if (!autoTranslating.value) {
       ElNotification({
-        title: '翻译失败',
+        title: "翻译失败",
         message: `${rows.length} 项翻译失败,已达到最大重试次数 (${settings.value.maxRetries})`,
-        type: 'error',
-        duration: 3000
+        type: "error",
+        duration: 3000,
       });
     }
   }
@@ -1033,13 +1083,15 @@ const translation = async (row, retryCount = 0) => {
 
 const translateSelected = async () => {
   if (selectedRows.value.length === 0) {
-    ElMessage.warning('请先选择要翻译的项');
+    ElMessage.warning("请先选择要翻译的项");
     return;
   }
 
   selectTranslating.value = true;
-  
-  const batchSize = Math.ceil(selectedRows.value.length / settings.value.concurrentLimit);
+
+  const batchSize = Math.ceil(
+    selectedRows.value.length / settings.value.concurrentLimit
+  );
   for (let i = 0; i < selectedRows.value.length; i += batchSize) {
     const batch = selectedRows.value.slice(i, i + batchSize);
     if (isSync.value) {
@@ -1048,33 +1100,33 @@ const translateSelected = async () => {
       translationQueue.push(() => translation(batch));
     }
   }
-  
+
   if (!isSync.value) {
     processTranslationQueue();
   }
-  
+
   selectTranslating.value = false;
 };
 
 const retryFailedTranslations = async () => {
   const failedContexts = Object.keys(failTranslating.value);
   if (failedContexts.length === 0) {
-    ElMessage.warning('没有失败的翻译项');
+    ElMessage.warning("没有失败的翻译项");
     return;
   }
 
   retryingFailed.value = true;
-  
-  const failedRows = tableData.value.filter(row => 
+
+  const failedRows = tableData.value.filter((row) =>
     failedContexts.includes(row.context)
   );
 
   failTranslating.value = {};
 
   ElNotification({
-    title: '开始重试',
+    title: "开始重试",
     message: `正在重试 ${failedRows.length} 个失败项...`,
-    type: 'info'
+    type: "info",
   });
 
   translationProgress.value = {
@@ -1082,7 +1134,7 @@ const retryFailedTranslations = async () => {
     translated: 0,
     failed: 0,
     percentage: 0,
-    status: ''
+    status: "",
   };
 
   let currentSize = 0;
@@ -1090,7 +1142,7 @@ const retryFailedTranslations = async () => {
 
   for (let index = 0; index < failedRows.length; index++) {
     const row = failedRows[index];
-    
+
     if (currentSize + row.msgid.length < size.value) {
       rows.push(row);
       currentSize += row.msgid.length;
@@ -1119,41 +1171,43 @@ const retryFailedTranslations = async () => {
   }
 
   retryingFailed.value = false;
-  
+
   ElNotification({
-    title: '重试完成',
-    message: `成功: ${translationProgress.value.translated - translationProgress.value.failed}, 失败: ${translationProgress.value.failed}`,
-    type: translationProgress.value.failed === 0 ? 'success' : 'warning',
-    duration: 5000
+    title: "重试完成",
+    message: `成功: ${
+      translationProgress.value.translated - translationProgress.value.failed
+    }, 失败: ${translationProgress.value.failed}`,
+    type: translationProgress.value.failed === 0 ? "success" : "warning",
+    duration: 5000,
   });
 };
 
 const autoTranslation = async (forceRetranslate = false) => {
   if (autoTranslating.value) return;
-  
+
   autoTranslating.value = true;
   let currentSize = 0;
   let rows = [];
-  
+
   if (forceRetranslate) {
     const result = await ElMessageBox.confirm(
-      '这将清除当前页面的所有翻译结果并重新翻译,确定要继续吗?',
-      '警告',
+      "这将清除当前页面的所有翻译结果并重新翻译,确定要继续吗?",
+      "警告",
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning',
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
       }
     ).catch(() => {
       autoTranslating.value = false;
       return false;
     });
-    
+
     if (result === false) {
       autoTranslating.value = false;
       return;
     }
-    
+
     if (changeMsgstr.value[tabsValue.value]) {
       changeMsgstr.value[tabsValue.value] = {};
     }
@@ -1163,15 +1217,18 @@ const autoTranslation = async (forceRetranslate = false) => {
     failTranslating.value = {};
   }
 
-  const needTranslation = tableData.value.filter(row => {
+  const needTranslation = tableData.value.filter((row) => {
     if (forceRetranslate) {
       return true;
     }
-    return !(changeMsgstr.value[tabsValue.value] && changeMsgstr.value[tabsValue.value][row.context]);
+    return !(
+      changeMsgstr.value[tabsValue.value] &&
+      changeMsgstr.value[tabsValue.value][row.context]
+    );
   });
 
   if (needTranslation.length === 0) {
-    ElMessage.warning('所有项目已翻译完成');
+    ElMessage.warning("所有项目已翻译完成");
     autoTranslating.value = false;
     return;
   }
@@ -1181,21 +1238,23 @@ const autoTranslation = async (forceRetranslate = false) => {
     translated: 0,
     failed: 0,
     percentage: 0,
-    status: ''
+    status: "",
   };
 
   ElNotification({
-    title: forceRetranslate ? '开始重新翻译' : '开始翻译',
+    title: forceRetranslate ? "开始重新翻译" : "开始翻译",
     message: `共需翻译 ${needTranslation.length} 项`,
-    type: 'info'
+    type: "info",
   });
 
   for (let index = 0; index < tableData.value.length; index++) {
     const row = tableData.value[index];
-    
-    if (!forceRetranslate && 
-        changeMsgstr.value[tabsValue.value] && 
-        changeMsgstr.value[tabsValue.value][row.context]) {
+
+    if (
+      !forceRetranslate &&
+      changeMsgstr.value[tabsValue.value] &&
+      changeMsgstr.value[tabsValue.value][row.context]
+    ) {
       continue;
     }
 
@@ -1227,57 +1286,63 @@ const autoTranslation = async (forceRetranslate = false) => {
   }
 
   autoTranslating.value = false;
-  
-  const successCount = translationProgress.value.translated - translationProgress.value.failed;
+
+  const successCount =
+    translationProgress.value.translated - translationProgress.value.failed;
   ElNotification({
-    title: '翻译完成',
+    title: "翻译完成",
     message: `成功: ${successCount}, 失败: ${translationProgress.value.failed}`,
-    type: translationProgress.value.failed === 0 ? 'success' : 'warning',
-    duration: 5000
+    type: translationProgress.value.failed === 0 ? "success" : "warning",
+    duration: 5000,
   });
 };
 
 const exportPo = async () => {
-  if (!changeMsgstr.value[tabsValue.value] || 
-      Object.keys(changeMsgstr.value[tabsValue.value]).length === 0) {
-    ElMessage.warning('当前页面没有翻译内容可导出');
+  if (
+    !changeMsgstr.value[tabsValue.value] ||
+    Object.keys(changeMsgstr.value[tabsValue.value]).length === 0
+  ) {
+    ElMessage.warning("当前页面没有翻译内容可导出");
     return;
   }
 
   try {
     const formData = new FormData();
     const file = fileList.value.find((file) => file.name === tabsValue.value);
-    
+
     if (!file) {
-      ElMessage.error('找不到原始文件');
+      ElMessage.error("找不到原始文件");
       return;
     }
-    
+
     formData.append("file", file.raw);
     formData.append(
       "translation",
       JSON.stringify(changeMsgstr.value[tabsValue.value] || {})
     );
-    
+
     const data = await $fetch("/api/download", {
       method: "post",
       body: formData,
     });
-    
+
     const blob = new Blob([data], {
       type: "text/plain;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${tabsValue.value.replace('.po', '')}_${targetLanguage.value.replace(/\s+/g, '_')}.po`;
+    a.download = `${tabsValue.value.replace(
+      ".po",
+      ""
+    )}_${targetLanguage.value.replace(/\s+/g, "_")}.po`;
     a.click();
     URL.revokeObjectURL(url);
-    
-    ElMessage.success('导出成功');
+
+    ElMessage.success("导出成功");
   } catch (error) {
     console.error(error);
-    ElMessage.error('导出失败: ' + error.message);
+    ElMessage.error("导出失败: " + error.message);
   }
 };
 </script>
