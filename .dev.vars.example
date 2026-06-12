@@ -1,0 +1,9 @@
+# Copy this file to .dev.vars for local development
+# These are loaded by wrangler dev as environment variables
+
+# Admin credentials (required for save/persistence features)
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=changeme
+
+# Secret for signing session cookies (generate a random string)
+JWT_SECRET=replace-with-a-random-secret-string

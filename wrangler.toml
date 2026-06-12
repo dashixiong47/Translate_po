@@ -1,0 +1,28 @@
+name = "po-translator"
+main = "src/index.ts"
+compatibility_date = "2025-03-03"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "po-translator-db"
+database_id = "9a0be372-32db-41e8-8e71-abc1cad1db78"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "po-translator-files"
+
+# Public defaults — override with secrets in production:
+#   wrangler secret put ADMIN_USERNAME
+#   wrangler secret put ADMIN_PASSWORD
+#   wrangler secret put JWT_SECRET
+# Credentials are set via: wrangler secret put ADMIN_USERNAME / ADMIN_PASSWORD / JWT_SECRET
+# For local dev, use .dev.vars
+
+[[routes]]
+pattern = "po.dsxforge.com"
+zone_name = "dsxforge.com"
+custom_domain = true
+
+[dev]
+port = 8787

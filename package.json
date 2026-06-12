@@ -1,28 +1,20 @@
 {
-  "name": "nuxt-app",
+  "name": "po-translator",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "nuxt build",
-    "dev": "nuxt dev",
-    "generate": "nuxt generate",
-    "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
-  },
-  "dependencies": {
-    "@cloudflare/workers-types": "^4.20250313.0",
-    "@tailwindcss/vite": "^4.0.13",
-    "element-plus": "^2.9.6",
-    "gettext-parser": "^8.0.0",
-    "less": "^4.2.2",
-    "nuxt": "^3.15.4",
-    "openai": "^4.87.3",
-    "tailwindcss": "^4.0.13",
-    "unenv": "^2.0.0-rc.14",
-    "vue": "latest",
-    "vue-router": "latest"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create po-translator-db",
+    "db:migrate:local": "wrangler d1 migrations apply po-translator-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply po-translator-db"
   },
   "devDependencies": {
-    "@element-plus/nuxt": "^1.1.1"
+    "@cloudflare/workers-types": "^4.20250313.0",
+    "typescript": "^5.7.3",
+    "wrangler": "^3.109.1"
+  },
+  "dependencies": {
+    "hono": "^4.6.14"
   }
 }

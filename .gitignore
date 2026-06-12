@@ -1,26 +1,12 @@
-# Nuxt dev/build outputs
-.output
-.data
-.nuxt
-.nitro
-.cache
+node_modules
+.wrangler
 dist
 
-# Node dependencies
-node_modules
+# Local env / secrets
+.dev.vars
+!.dev.vars.example
 
-# Logs
-logs
 *.log
-
-# Misc
 .DS_Store
-.fleet
 .idea
-.lock
-# Local env files
-.env
-.env.*
-!.env.example
-
-package-lock.json
+.vscode
