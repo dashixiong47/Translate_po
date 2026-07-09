@@ -4,6 +4,10 @@ export interface ParsedEntry {
   msgstr: string;
 }
 
+export function entryKey(msgctxt: string, msgid: string): string {
+  return (msgctxt || '') + ' ' + msgid;
+}
+
 function unquote(s: string): string {
   s = s.trim();
   if (s.startsWith('"') && s.endsWith('"')) {

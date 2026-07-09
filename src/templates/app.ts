@@ -359,6 +359,8 @@ tbody td{padding:7px 12px;vertical-align:top}
         <button class="btn btn-ghost btn-sm" id="btnTranslateUntranslated" onclick="translateUntranslated()" data-i18n="toolbar.untranslated">Translate Untranslated</button>
         <button class="btn btn-ghost btn-sm" onclick="stopTranslation()" id="btnStop" style="display:none" data-i18n="toolbar.stop">■ Stop</button>
         <button class="btn btn-success btn-sm" onclick="downloadFile()" data-i18n="toolbar.download">⬇ Download</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('updateFileInput').click()" data-i18n="toolbar.updateSource">🔄 Update Source</button>
+        <input type="file" id="updateFileInput" accept=".po" style="display:none" onchange="handleUpdateFileSelect(this)">
         <div style="margin-left:auto" class="stats" id="statsBar"></div>
       </div>
 
@@ -617,6 +619,7 @@ const I18N = {
   'toolbar.untranslated':{en:'Translate Untranslated',zh:'翻译未译','zh-TW':'翻譯未譯',ja:'未翻訳を翻訳',ko:'미번역 번역',fr:'Traduire non traduits',de:'Unübersetzte übersetzen',es:'Traducir sin traducir',pt:'Traduzir não traduzidos',ru:'Перевести непереведённые'},
   'toolbar.stop':        {en:'■ Stop',         zh:'■ 停止',        'zh-TW':'■ 停止',        ja:'■ 停止',          ko:'■ 정지',          fr:'■ Arrêter',      de:'■ Stopp',          es:'■ Detener',       pt:'■ Parar',          ru:'■ Стоп'},
   'toolbar.download':    {en:'⬇ Download',     zh:'⬇ 下载',        'zh-TW':'⬇ 下載',        ja:'⬇ ダウンロード',  ko:'⬇ 다운로드',      fr:'⬇ Télécharger',  de:'⬇ Herunterladen',  es:'⬇ Descargar',     pt:'⬇ Baixar',         ru:'⬇ Скачать'},
+  'toolbar.updateSource':{en:'🔄 Update Source',zh:'🔄 更新源文件',  'zh-TW':'🔄 更新來源檔案',ja:'🔄 ソース更新',   ko:'🔄 소스 업데이트', fr:'🔄 Mettre à jour', de:'🔄 Quelle aktualisieren',es:'🔄 Actualizar origen',pt:'🔄 Atualizar origem',ru:'🔄 Обновить источник'},
   'filter.all':          {en:'All',            zh:'全部',          'zh-TW':'全部',          ja:'すべて',          ko:'전체',            fr:'Tout',           de:'Alle',             es:'Todo',            pt:'Todos',            ru:'Все'},
   'filter.untranslated': {en:'Untranslated',   zh:'未译',          'zh-TW':'未譯',          ja:'未翻訳',          ko:'미번역',          fr:'Non traduits',   de:'Unübersetzt',      es:'Sin traducir',    pt:'Não traduzidos',   ru:'Непереведённые'},
   'filter.translated':   {en:'Translated',     zh:'已译',          'zh-TW':'已譯',          ja:'翻訳済み',        ko:'번역됨',          fr:'Traduits',       de:'Übersetzt',        es:'Traducidos',      pt:'Traduzidos',       ru:'Переведённые'},
@@ -671,12 +674,14 @@ const I18N = {
   'toast.done':          {en:'Translation complete',zh:'翻译完成','zh-TW':'翻譯完成',       ja:'翻訳完了',        ko:'번역 완료',       fr:'Traduction terminée',de:'Übersetzung abgeschlossen',es:'Traducción completada',pt:'Tradução concluída',ru:'Перевод завершён'},
   'toast.fileSaved':     {en:' saved',          zh:' 已保存',       'zh-TW':' 已儲存',       ja:' を保存しました', ko:' 저장됨',         fr:' sauvegardé',    de:' gespeichert',     es:' guardado',       pt:' salvo',           ru:' сохранён'},
   'toast.fileLoadedGuest':{en:' loaded (guest)',zh:' 已加载（访客模式）','zh-TW':' 已載入（訪客模式）',ja:' を読み込みました（ゲスト）',ko:' 로드됨 (게스트)',fr:' chargé (invité)',de:' geladen (Gast)',es:' cargado (invitado)',pt:' carregado (visitante)',ru:' загружен (гость)'},
+  'toast.mergeSummary':  {en:'Updated: {a} added, {r} removed, {u} reused',zh:'已更新：新增 {a} 条，移除 {r} 条，复用翻译 {u} 条','zh-TW':'已更新：新增 {a} 筆，移除 {r} 筆，複用翻譯 {u} 筆',ja:'更新完了：追加 {a} 件、削除 {r} 件、再利用 {u} 件',ko:'업데이트됨: 추가 {a}건, 삭제 {r}건, 재사용 {u}건',fr:'Mis à jour : {a} ajoutés, {r} supprimés, {u} réutilisés',de:'Aktualisiert: {a} hinzugefügt, {r} entfernt, {u} wiederverwendet',es:'Actualizado: {a} añadidos, {r} eliminados, {u} reutilizados',pt:'Atualizado: {a} adicionados, {r} removidos, {u} reutilizados',ru:'Обновлено: добавлено {a}, удалено {r}, переиспользовано {u}'},
   'error.network':       {en:'Network error, please retry',zh:'网络错误，请重试','zh-TW':'網路錯誤，請重試',ja:'ネットワークエラー',ko:'네트워크 오류',fr:'Erreur réseau',de:'Netzwerkfehler',es:'Error de red',pt:'Erro de rede',ru:'Ошибка сети'},
   'error.baseUrl':       {en:'Please fill in Base URL',zh:'请填写 Base URL','zh-TW':'請填寫 Base URL',ja:'Base URLを入力してください',ko:'Base URL을 입력하세요',fr:'Veuillez saisir la Base URL',de:'Bitte Base URL eingeben',es:'Ingrese Base URL',pt:'Preencha a Base URL',ru:'Введите Base URL'},
   'error.loadFiles':     {en:'Failed to load file list',zh:'加载文件列表失败','zh-TW':'載入檔案清單失敗',ja:'ファイル一覧の読み込み失敗',ko:'파일 목록 로드 실패',fr:'Échec du chargement',de:'Laden fehlgeschlagen',es:'Error al cargar archivos',pt:'Falha ao carregar arquivos',ru:'Ошибка загрузки файлов'},
   'error.loadEntries':   {en:'Failed to load entries',zh:'加载条目失败','zh-TW':'載入條目失敗',ja:'条目の読み込み失敗',ko:'항목 로드 실패',fr:'Échec du chargement des entrées',de:'Laden der Einträge fehlgeschlagen',es:'Error al cargar entradas',pt:'Falha ao carregar entradas',ru:'Ошибка загрузки записей'},
   'error.uploadFailed':  {en:'Upload failed: ',zh:'上传失败: ','zh-TW':'上傳失敗: ',ja:'アップロード失敗: ',ko:'업로드 실패: ',fr:'Échec : ',de:'Fehler: ',es:'Error: ',pt:'Falha: ',ru:'Ошибка: '},
   'error.parseFailed':   {en:'Parse failed: ', zh:'解析失败: ','zh-TW':'解析失敗: ',ja:'解析失敗: ',ko:'파싱 실패: ',fr:"Erreur d'analyse : ",de:'Analysefehler: ',es:'Error de análisis: ',pt:'Falha na análise: ',ru:'Ошибка разбора: '},
+  'error.mergeFailed':   {en:'Merge failed: ', zh:'合并失败: ','zh-TW':'合併失敗: ',ja:'マージ失敗: ',ko:'병합 실패: ',fr:'Échec de la fusion : ',de:'Zusammenführung fehlgeschlagen: ',es:'Error al fusionar: ',pt:'Falha na mesclagem: ',ru:'Ошибка слияния: '},
   'error.deleteFailed':  {en:'Delete failed',  zh:'删除失败',      'zh-TW':'刪除失敗',      ja:'削除に失敗',      ko:'삭제 실패',       fr:'Échec de la suppression',de:'Löschen fehlgeschlagen',es:'Error al eliminar',pt:'Falha ao excluir',ru:'Ошибка удаления'},
   'error.noApiKey':      {en:'Please configure API Key first',zh:'请先配置 API Key','zh-TW':'請先設定 API Key',ja:'API Keyを設定してください',ko:'먼저 API Key를 설정하세요',fr:"Configurez d'abord la clé API",de:'Zuerst API-Schlüssel konfigurieren',es:'Configure primero la API Key',pt:'Configure primeiro a API Key',ru:'Сначала настройте API Key'},
   'error.noEntries':     {en:'No entries to translate',zh:'没有需要翻译的条目','zh-TW':'沒有需要翻譯的條目',ja:'翻訳する項目がありません',ko:'번역할 항목이 없습니다',fr:'Aucune entrée à traduire',de:'Keine Einträge zu übersetzen',es:'No hay entradas para traducir',pt:'Nenhuma entrada para traduzir',ru:'Нет записей для перевода'},
@@ -1190,6 +1195,72 @@ async function uploadFiles(files) {
     }
     setUploading(false);
   }
+}
+
+// ─── Merge-update (incremental) ──────────────────────────────────────────────
+function entryKey(msgctxt, msgid) { return (msgctxt||'') + ' ' + msgid; }
+
+function handleUpdateFileSelect(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file || !file.name.endsWith('.po')) return;
+  if (S.activeFileId === 'guest') updateGuestFile(file);
+  else if (S.activeFileId) updateSavedFile(file);
+}
+
+async function updateGuestFile(file) {
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await fetch('/api/parse', { method:'POST', body:fd });
+    const data = await r.json();
+    if (data.error) { toast(t('error.mergeFailed')+data.error, 'err'); return; }
+
+    const oldMap = new Map();
+    for (const e of S.entries) oldMap.set(entryKey(e.msgctxt, e.msgid), e.msgstr);
+
+    let added = 0, reused = 0;
+    const matched = new Set();
+    const merged = (data.entries || []).map(e => {
+      const key = entryKey(e.msgctxt, e.msgid);
+      const old = oldMap.get(key);
+      if (old !== undefined) {
+        matched.add(key);
+        if (old) { reused++; return { ...e, msgstr: old, status: 'translated' }; }
+        return e;
+      }
+      added++;
+      return e;
+    });
+    const removed = oldMap.size - matched.size;
+
+    S.guestRaw = data.rawContent;
+    S.guestFilename = data.filename;
+    S.entries = merged;
+    S.page = 1; S.filter = 'all'; S.search = '';
+    document.getElementById('searchInput').value = '';
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+    updateSrcLangChip(S.entries);
+    renderTable(); renderStats();
+    toast(t('toast.mergeSummary').replace('{a}', added).replace('{r}', removed).replace('{u}', reused), 'ok');
+  } catch(e) { toast(t('error.mergeFailed')+e.message, 'err'); }
+}
+
+async function updateSavedFile(file) {
+  try {
+    const fd = new FormData();
+    fd.append('file', file);
+    const r = await fetch('/api/files/'+S.activeFileId+'/merge-update', { method:'POST', body:fd });
+    const data = await r.json();
+    if (data.error) { toast(t('error.mergeFailed')+data.error, 'err'); return; }
+
+    const f = S.files.find(x => x.id === S.activeFileId);
+    if (f) Object.assign(f, data.file);
+    renderFileList();
+    await loadEntries(S.activeFileId);
+    const { added, removed, reused } = data.summary;
+    toast(t('toast.mergeSummary').replace('{a}', added).replace('{r}', removed).replace('{u}', reused), 'ok');
+  } catch(e) { toast(t('error.mergeFailed')+e.message, 'err'); }
 }
 
 // ─── Table ────────────────────────────────────────────────────────────────────
