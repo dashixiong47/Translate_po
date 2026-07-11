@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { AppType } from '../types';
-import { parsePO, compilePO, entryKey } from '../services/po';
+import { parsePO, compilePO } from '../services/po';
 import { getAuthUser } from './auth';
 
 export const apiRoutes = new Hono<AppType>();
@@ -151,97 +151,99 @@ apiRoutes.post('/files', async (c) => {
   }
 });
 
-// ─── Merge-update a file from a newer source .po (auth required) ────────────
-apiRoutes.post('/files/:id/merge-update', async (c) => {
+// ─── Update source file (client-side diff, server just persists in chunks) ──
+// The client parses the new .po and diffs it against its own in-memory entries
+// (see mergeEntries() in app.ts) — the server no longer does that in one opaque
+// request. This lets the client show real per-chunk progress instead of a
+// black-box single request. Flow: replace-start → N × replace-chunk → replace-finish.
+
+apiRoutes.post('/files/:id/replace-start', async (c) => {
   if (!await getAuthUser(c)) return c.json({ error: 'Unauthorized' }, 401);
   const fileId = c.req.param('id');
   try {
+    const { filename, rawContent } = await c.req.json<{ filename: string; rawContent: string }>();
+    if (!filename || rawContent === undefined) return c.json({ error: 'filename and rawContent required' }, 400);
+
     const fileRow = await c.env.DB.prepare(
-      'SELECT filename, target_lang, r2_key FROM po_files WHERE id = ?'
-    ).bind(fileId).first() as { filename: string; target_lang: string; r2_key: string | null } | null;
+      'SELECT target_lang, r2_key FROM po_files WHERE id = ?'
+    ).bind(fileId).first() as { target_lang: string; r2_key: string | null } | null;
     if (!fileRow) return c.json({ error: 'File not found' }, 404);
 
-    const form = await c.req.formData();
-    const file = form.get('file') as File | null;
-    if (!file) return c.json({ error: 'No file provided' }, 400);
-    if (!file.name.endsWith('.po')) return c.json({ error: 'Only .po files supported' }, 400);
-
-    const rawContent = await file.text();
-    const newEntries = parsePO(rawContent);
-    if (!newEntries.length) return c.json({ error: 'No translatable entries found' }, 400);
-
-    // Build old translation map from currently stored entries
-    const oldRows = await c.env.DB.prepare(
-      'SELECT msgctxt, msgid, msgstr FROM po_entries WHERE file_id = ?'
-    ).bind(fileId).all<{ msgctxt: string; msgid: string; msgstr: string }>();
-    const oldMap = new Map<string, string>();
-    for (const row of oldRows.results) oldMap.set(entryKey(row.msgctxt, row.msgid), row.msgstr);
-
-    // Cache lookup for genuinely new entries (not present in the old file)
-    const cacheMap: Record<string, string> = {};
-    const newMsgids = newEntries
-      .filter(e => !oldMap.has(entryKey(e.msgctxt, e.msgid)))
-      .map(e => e.msgid);
-    const CHUNK = 50;
-    for (let i = 0; i < newMsgids.length; i += CHUNK) {
-      const chunk = newMsgids.slice(i, i + CHUNK);
-      const ph = chunk.map(() => '?').join(',');
-      const rows = await c.env.DB.prepare(
-        `SELECT msgid, msgstr FROM translation_cache WHERE target_lang = ? AND msgid IN (${ph})`
-      ).bind(fileRow.target_lang, ...chunk).all<{ msgid: string; msgstr: string }>();
-      for (const row of rows.results) cacheMap[row.msgid] = row.msgstr;
-    }
-
-    let added = 0, removed = 0, reused = 0;
-    const matchedKeys = new Set<string>();
-    const merged = newEntries.map(e => {
-      const key = entryKey(e.msgctxt, e.msgid);
-      const old = oldMap.get(key);
-      if (old !== undefined) {
-        matchedKeys.add(key);
-        if (old) { reused++; return { ...e, msgstr: old }; }
-        return e;
-      }
-      added++;
-      const cached = cacheMap[e.msgid];
-      return cached ? { ...e, msgstr: cached } : e;
-    });
-    removed = oldMap.size - matchedKeys.size;
-
-    // Overwrite stored raw content in R2
-    const r2Key = fileRow.r2_key || `files/${fileId}/${file.name}`;
+    const r2Key = fileRow.r2_key || `files/${fileId}/${filename}`;
     await c.env.FILES.put(r2Key, rawContent, {
       httpMetadata: { contentType: 'text/plain; charset=utf-8' },
     });
 
-    // Replace entries
     await c.env.DB.prepare('DELETE FROM po_entries WHERE file_id = ?').bind(fileId).run();
-    const BATCH = 50;
-    let translatedCount = 0;
-    for (let i = 0; i < merged.length; i += BATCH) {
-      const slice = merged.slice(i, i + BATCH);
-      const stmts = slice.map(e => {
-        const msgstr = e.msgstr || '';
-        const status = msgstr ? 'translated' : 'untranslated';
-        if (msgstr) translatedCount++;
-        return c.env.DB.prepare(
-          'INSERT INTO po_entries (file_id, msgctxt, msgid, msgstr, status) VALUES (?, ?, ?, ?, ?)'
-        ).bind(fileId, e.msgctxt, e.msgid, msgstr, status);
-      });
-      await c.env.DB.batch(stmts);
+    await c.env.DB.prepare(
+      'UPDATE po_files SET filename = ?, r2_key = ? WHERE id = ?'
+    ).bind(filename, r2Key, fileId).run();
+
+    return c.json({ ok: true, target_lang: fileRow.target_lang });
+  } catch (err: any) {
+    console.error('Replace-start error:', err);
+    return c.json({ error: err?.message || 'Update failed' }, 500);
+  }
+});
+
+apiRoutes.post('/files/:id/replace-chunk', async (c) => {
+  if (!await getAuthUser(c)) return c.json({ error: 'Unauthorized' }, 401);
+  const fileId = c.req.param('id');
+  try {
+    const { entries, target_lang } = await c.req.json<{
+      entries: { msgctxt: string; msgid: string; msgstr: string }[];
+      target_lang: string;
+    }>();
+    if (!entries?.length) return c.json({ error: 'entries required' }, 400);
+
+    // Auto-fill genuinely-new (empty msgstr) entries from the translation cache,
+    // same as the original upload/merge flow used to do.
+    const cacheMap: Record<string, string> = {};
+    const needCache = [...new Set(entries.filter(e => !e.msgstr).map(e => e.msgid))];
+    const CHUNK = 50;
+    for (let i = 0; i < needCache.length; i += CHUNK) {
+      const chunk = needCache.slice(i, i + CHUNK);
+      const ph = chunk.map(() => '?').join(',');
+      const rows = await c.env.DB.prepare(
+        `SELECT msgid, msgstr FROM translation_cache WHERE target_lang = ? AND msgid IN (${ph})`
+      ).bind(target_lang, ...chunk).all<{ msgid: string; msgstr: string }>();
+      for (const row of rows.results) cacheMap[row.msgid] = row.msgstr;
     }
 
-    await c.env.DB.prepare(
-      'UPDATE po_files SET filename = ?, entry_count = ?, translated_count = ?, r2_key = ? WHERE id = ?'
-    ).bind(file.name, merged.length, translatedCount, r2Key, fileId).run();
-
-    return c.json({
-      summary: { added, removed, reused },
-      file: { id: fileId, filename: file.name, entry_count: merged.length, translated_count: translatedCount },
+    const stmts = entries.map(e => {
+      const msgstr = e.msgstr || cacheMap[e.msgid] || '';
+      const status = msgstr ? 'translated' : 'untranslated';
+      return c.env.DB.prepare(
+        'INSERT INTO po_entries (file_id, msgctxt, msgid, msgstr, status) VALUES (?, ?, ?, ?, ?) RETURNING id, msgctxt, msgid, msgstr, status'
+      ).bind(fileId, e.msgctxt || '', e.msgid, msgstr, status);
     });
+    const results = await c.env.DB.batch(stmts);
+    const inserted = results.map(r => (r.results as any[])[0]);
+    const translatedInChunk = inserted.filter(e => e.status === 'translated').length;
+
+    return c.json({ ok: true, entries: inserted, translatedInChunk });
   } catch (err: any) {
-    console.error('Merge-update error:', err);
-    return c.json({ error: err?.message || 'Merge failed' }, 500);
+    console.error('Replace-chunk error:', err);
+    return c.json({ error: err?.message || 'Update failed' }, 500);
+  }
+});
+
+apiRoutes.post('/files/:id/replace-finish', async (c) => {
+  if (!await getAuthUser(c)) return c.json({ error: 'Unauthorized' }, 401);
+  const fileId = c.req.param('id');
+  try {
+    const { entry_count, translated_count } = await c.req.json<{ entry_count: number; translated_count: number }>();
+    await c.env.DB.prepare(
+      'UPDATE po_files SET entry_count = ?, translated_count = ? WHERE id = ?'
+    ).bind(entry_count, translated_count, fileId).run();
+
+    const file = await c.env.DB.prepare(
+      'SELECT id, filename, entry_count, translated_count FROM po_files WHERE id = ?'
+    ).bind(fileId).first();
+    return c.json({ ok: true, file });
+  } catch (err: any) {
+    console.error('Replace-finish error:', err);
+    return c.json({ error: err?.message || 'Update failed' }, 500);
   }
 });
 

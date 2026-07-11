@@ -137,22 +137,21 @@ input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
 .filter-btn.active{background:var(--primary);border-color:var(--primary);color:#fff}
 .search-input{width:160px;height:28px;padding:0 10px;font-size:12px;border-radius:99px}
 
-/* ── Table ── */
-.table-wrap{flex:1;overflow:auto}
-table{width:100%;border-collapse:collapse;table-layout:fixed}
-thead th{position:sticky;top:0;background:var(--surface);padding:8px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);z-index:1;white-space:nowrap}
-tbody tr{border-bottom:1px solid rgba(51,65,85,.5);transition:background .08s}
-tbody tr:hover{background:rgba(39,52,72,.5)}
-tbody td{padding:7px 12px;vertical-align:top}
-.col-num{width:44px;color:var(--muted);font-size:12px;padding-top:9px}
-.col-msgid{width:36%}
-.col-msgstr{width:36%}
-.col-status{width:88px}
-.col-action{width:76px;text-align:center}
-.cell-view{font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--text);cursor:pointer;padding:3px 6px;border-radius:5px;border:1px solid transparent;min-height:26px;transition:background .1s}
+/* ── Virtual table ── */
+.table-wrap{flex:1;overflow:auto;position:relative}
+.vtable-row-grid{display:grid;grid-template-columns:44px 1fr 1fr 88px 76px;align-items:center}
+.vtable-head{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:2}
+.vtable-head>div{padding:8px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vtable-sizer{position:relative}
+.vtable-row{position:absolute;left:0;right:0;height:40px;border-bottom:1px solid rgba(51,65,85,.5);transition:background .08s;box-sizing:border-box}
+.vtable-row:hover{background:rgba(39,52,72,.5)}
+.vtable-row>div{padding:0 12px;overflow:hidden;min-width:0}
+.col-num{color:var(--muted);font-size:12px}
+.col-action{text-align:center}
+.cell-view{font-size:13px;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);cursor:pointer;padding:3px 6px;border-radius:5px;border:1px solid transparent;transition:background .1s}
 .cell-view:hover{background:var(--surface2)}
 .cell-placeholder{color:var(--muted);font-style:italic;pointer-events:none}
-.cell-edit{display:none;width:100%;background:var(--surface2);border:1px solid var(--primary);padding:3px 6px;border-radius:5px;resize:none;min-height:26px;font-size:13px;line-height:1.55;color:var(--text);box-shadow:0 0 0 2px rgba(59,130,246,.15);outline:none}
+.cell-edit{display:none;width:100%;background:var(--surface2);border:1px solid var(--primary);padding:3px 6px;border-radius:5px;resize:none;min-height:26px;max-height:150px;overflow-y:auto;font-size:13px;line-height:1.55;color:var(--text);box-shadow:0 0 0 2px rgba(59,130,246,.15);outline:none}
 .lang-chip{display:inline-flex;align-items:center;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:600;background:rgba(59,130,246,.12);color:#3b82f6;margin-left:5px;vertical-align:middle;letter-spacing:.5px}
 .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:500;white-space:nowrap}
 .badge-done{background:rgba(16,185,129,.12);color:#10b981}
@@ -160,12 +159,10 @@ tbody td{padding:7px 12px;vertical-align:top}
 .badge-fail{background:rgba(239,68,68,.12);color:#ef4444}
 .badge-ing{background:rgba(59,130,246,.12);color:#3b82f6}
 
-/* ── Pagination ── */
-.pagination{padding:8px 16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px;justify-content:flex-end;background:var(--surface);flex-shrink:0;font-size:12px;color:var(--muted)}
-.page-btn{width:27px;height:27px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:transparent;border:1px solid var(--border);color:var(--text);font-size:12px;cursor:pointer;transition:background .1s}
-.page-btn:hover:not(:disabled){background:var(--surface2)}
-.page-btn.active{background:var(--primary);border-color:var(--primary);color:#fff}
-.page-btn:disabled{opacity:.3;cursor:not-allowed}
+/* ── Progress readout (translate-all / update-source) ── */
+.run-progress{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.run-progress .dot{width:6px;height:6px;border-radius:50%;background:var(--primary);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
 
 /* ── Settings Modal ── */
 .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;align-items:center;justify-content:center;padding:16px}
@@ -359,8 +356,9 @@ tbody td{padding:7px 12px;vertical-align:top}
         <button class="btn btn-ghost btn-sm" id="btnTranslateUntranslated" onclick="translateUntranslated()" data-i18n="toolbar.untranslated">Translate Untranslated</button>
         <button class="btn btn-ghost btn-sm" onclick="stopTranslation()" id="btnStop" style="display:none" data-i18n="toolbar.stop">■ Stop</button>
         <button class="btn btn-success btn-sm" onclick="downloadFile()" data-i18n="toolbar.download">⬇ Download</button>
-        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('updateFileInput').click()" data-i18n="toolbar.updateSource">🔄 Update Source</button>
+        <button class="btn btn-ghost btn-sm" id="btnUpdateSource" onclick="document.getElementById('updateFileInput').click()" data-i18n="toolbar.updateSource">🔄 Update Source</button>
         <input type="file" id="updateFileInput" accept=".po" style="display:none" onchange="handleUpdateFileSelect(this)">
+        <div class="run-progress" id="runProgress" style="display:none"><span class="dot"></span><span id="runProgressText"></span></div>
         <div style="margin-left:auto" class="stats" id="statsBar"></div>
       </div>
 
@@ -396,22 +394,18 @@ tbody td{padding:7px 12px;vertical-align:top}
         </div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th class="col-num">#</th>
-              <th class="col-msgid"><span data-i18n="table.msgid">Source (msgid)</span><span id="srcLangChip" class="lang-chip" style="display:none"></span></th>
-              <th class="col-msgstr" data-i18n="table.msgstr">Translation (msgstr)</th>
-              <th class="col-status" data-i18n="table.status">Status</th>
-              <th class="col-action" data-i18n="table.action">Action</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody"></tbody>
-        </table>
+      <div class="table-wrap" id="tableWrap">
+        <div class="vtable-head vtable-row-grid">
+          <div class="col-num">#</div>
+          <div class="col-msgid"><span data-i18n="table.msgid">Source (msgid)</span><span id="srcLangChip" class="lang-chip" style="display:none"></span></div>
+          <div class="col-msgstr" data-i18n="table.msgstr">Translation (msgstr)</div>
+          <div class="col-status" data-i18n="table.status">Status</div>
+          <div class="col-action" data-i18n="table.action">Action</div>
+        </div>
+        <div class="vtable-sizer" id="vtableSizer">
+          <div id="vtableRows"></div>
+        </div>
       </div>
-
-      <div class="pagination" id="pagination"></div>
     </div>
   </main>
 </div>
@@ -612,6 +606,7 @@ const I18N = {
   'mode.logged.sub':     {en:'Saved to DB',   zh:'翻译结果已持久化','zh-TW':'已儲存到資料庫',ja:'DBに保存済み',  ko:'DB에 저장됨',     fr:'Sauvegardé en BD',de:'In DB gespeichert',es:'Guardado en BD', pt:'Salvo no BD',      ru:'Сохранено в БД'},
   'upload.hint':         {en:'Click or drop .po file',zh:'点击或拖入 .po 文件','zh-TW':'點擊或拖入 .po 檔案',ja:'.poをクリックまたはドロップ',ko:'.po 파일 클릭 또는 드롭',fr:'Cliquez ou déposez un .po',de:'.po ablegen',es:'Clic o arrastre .po',pt:'Clique ou arraste .po',ru:'Нажмите или перетащите .po'},
   'upload.uploading':    {en:'Uploading...',zh:'上传中...',    'zh-TW':'上傳中...',     ja:'アップロード中...',ko:'업로드 중...',     fr:'Envoi...',       de:'Hochladen...',    es:'Subiendo...',     pt:'Enviando...',      ru:'Загрузка...'},
+  'upload.updating':     {en:'Updating...', zh:'更新中...',    'zh-TW':'更新中...',     ja:'更新中...',        ko:'업데이트 중...',   fr:'Mise à jour...',  de:'Aktualisieren...', es:'Actualizando...',  pt:'Atualizando...',    ru:'Обновление...'},
   'files.empty':         {en:'No files',      zh:'暂无文件',      'zh-TW':'尚無檔案',      ja:'ファイルなし',    ko:'파일 없음',       fr:'Aucun fichier',  de:'Keine Dateien',    es:'Sin archivos',    pt:'Sem arquivos',     ru:'Нет файлов'},
   'empty.title':         {en:'Upload a .po file to start',zh:'上传 .po 文件开始翻译','zh-TW':'上傳 .po 檔案開始翻譯',ja:'.poファイルをアップロード',ko:'.po 파일을 업로드하여 시작',fr:'Chargez un .po pour commencer',de:'.po hochladen',es:'Sube un .po para empezar',pt:'Envie um .po',ru:'Загрузите .po для начала'},
   'empty.sub':           {en:'Compatible with any OpenAI API',zh:'兼容任意 OpenAI 格式接口','zh-TW':'相容任意 OpenAI 格式接口',ja:'OpenAI互換APIに対応',ko:'모든 OpenAI 호환 API 지원',fr:'Compatible avec toute API OpenAI',de:'Kompatibel mit jeder OpenAI API',es:'Compatible con cualquier API OpenAI',pt:'Compatível com qualquer API OpenAI',ru:'Совместим с любым OpenAI API'},
@@ -640,7 +635,8 @@ const I18N = {
   'stats.untranslated':  {en:'Untranslated',   zh:'未译',          'zh-TW':'未譯',          ja:'未翻訳',          ko:'미번역',          fr:'Non traduits',   de:'Unübersetzt',      es:'Sin traducir',    pt:'Não traduzidos',   ru:'Не переведено'},
   'stats.failed':        {en:'Failed',         zh:'失败',          'zh-TW':'失敗',          ja:'失敗',            ko:'실패',            fr:'Échecs',         de:'Fehlgeschlagen',   es:'Fallidos',        pt:'Falhou',           ru:'Ошибок'},
   'stats.total':         {en:'Total',          zh:'共',            'zh-TW':'共',            ja:'合計',            ko:'전체',            fr:'Total',          de:'Gesamt',           es:'Total',           pt:'Total',            ru:'Всего'},
-  'pagination.total':    {en:'Total {n}',      zh:'共 {n} 条',     'zh-TW':'共 {n} 筆',     ja:'全 {n} 件',       ko:'총 {n}건',        fr:'{n} au total',   de:'{n} gesamt',       es:'{n} en total',    pt:'{n} no total',     ru:'Всего {n}'},
+  'progress.translating':{en:'Translating {x}/{y}',zh:'翻译中 {x}/{y}','zh-TW':'翻譯中 {x}/{y}',ja:'翻訳中 {x}/{y}',ko:'번역 중 {x}/{y}',fr:'Traduction {x}/{y}',de:'Übersetze {x}/{y}',es:'Traduciendo {x}/{y}',pt:'Traduzindo {x}/{y}',ru:'Перевод {x}/{y}'},
+  'progress.updating':   {en:'Updating {x}/{y}',zh:'更新中 {x}/{y}','zh-TW':'更新中 {x}/{y}',ja:'更新中 {x}/{y}',ko:'업데이트 중 {x}/{y}',fr:'Mise à jour {x}/{y}',de:'Aktualisiere {x}/{y}',es:'Actualizando {x}/{y}',pt:'Atualizando {x}/{y}',ru:'Обновление {x}/{y}'},
   'settings.title':      {en:'⚙ Settings',     zh:'⚙ 翻译设置',   'zh-TW':'⚙ 翻譯設定',   ja:'⚙ 翻訳設定',      ko:'⚙ 번역 설정',    fr:'⚙ Paramètres',  de:'⚙ Einstellungen',  es:'⚙ Ajustes',       pt:'⚙ Configurações',  ru:'⚙ Настройки'},
   'settings.provider':   {en:'AI Provider',    zh:'AI 提供商',     'zh-TW':'AI 提供商',     ja:'AIプロバイダー',  ko:'AI 제공자',       fr:'Fournisseur IA', de:'KI-Anbieter',      es:'Proveedor IA',    pt:'Provedor IA',      ru:'AI провайдер'},
   'settings.preset':     {en:'Quick preset',   zh:'快速选择预设',  'zh-TW':'快速選擇預設',  ja:'プリセット選択',  ko:'빠른 프리셋',     fr:'Préréglage',     de:'Schnellvoreinst.',es:'Preset rápido',   pt:'Predefinição',     ru:'Быстрый пресет'},
@@ -685,6 +681,8 @@ const I18N = {
   'error.deleteFailed':  {en:'Delete failed',  zh:'删除失败',      'zh-TW':'刪除失敗',      ja:'削除に失敗',      ko:'삭제 실패',       fr:'Échec de la suppression',de:'Löschen fehlgeschlagen',es:'Error al eliminar',pt:'Falha ao excluir',ru:'Ошибка удаления'},
   'error.noApiKey':      {en:'Please configure API Key first',zh:'请先配置 API Key','zh-TW':'請先設定 API Key',ja:'API Keyを設定してください',ko:'먼저 API Key를 설정하세요',fr:"Configurez d'abord la clé API",de:'Zuerst API-Schlüssel konfigurieren',es:'Configure primero la API Key',pt:'Configure primeiro a API Key',ru:'Сначала настройте API Key'},
   'error.noEntries':     {en:'No entries to translate',zh:'没有需要翻译的条目','zh-TW':'沒有需要翻譯的條目',ja:'翻訳する項目がありません',ko:'번역할 항목이 없습니다',fr:'Aucune entrée à traduire',de:'Keine Einträge zu übersetzen',es:'No hay entradas para traducir',pt:'Nenhuma entrada para traduzir',ru:'Нет записей для перевода'},
+  'error.busyTranslating':{en:'A translation is already running',zh:'正在翻译中，请稍候','zh-TW':'正在翻譯中，請稍候',ja:'翻訳中です、しばらくお待ちください',ko:'번역이 진행 중입니다',fr:'Une traduction est déjà en cours',de:'Es läuft bereits eine Übersetzung',es:'Ya hay una traducción en curso',pt:'Já há uma tradução em andamento',ru:'Перевод уже выполняется'},
+  'error.busyUpdating':  {en:'A source update is already running',zh:'正在更新源文件，请稍候','zh-TW':'正在更新來源檔案，請稍候',ja:'ソース更新中です、しばらくお待ちください',ko:'소스 업데이트가 진행 중입니다',fr:'Une mise à jour est déjà en cours',de:'Es läuft bereits eine Aktualisierung',es:'Ya hay una actualización en curso',pt:'Já há uma atualização em andamento',ru:'Обновление уже выполняется'},
   'error.batchFailed':   {en:'Batch failed: ', zh:'批次失败: ','zh-TW':'批次失敗: ',ja:'バッチ失敗: ',ko:'배치 실패: ',fr:'Échec du lot : ',de:'Stapelfehler: ',es:'Error de lote: ',pt:'Falha no lote: ',ru:'Ошибка пакета: '},
   'error.noDownload':    {en:'No content to download',zh:'没有可下载的内容','zh-TW':'沒有可下載的內容',ja:'ダウンロードするコンテンツがありません',ko:'다운로드할 내용이 없습니다',fr:'Aucun contenu à télécharger',de:'Kein Inhalt zum Herunterladen',es:'Sin contenido para descargar',pt:'Sem conteúdo para baixar',ru:'Нет содержимого для скачивания'},
   'error.downloadFailed':{en:'Download failed',zh:'下载失败','zh-TW':'下載失敗',ja:'ダウンロードに失敗',ko:'다운로드 실패',fr:'Échec du téléchargement',de:'Download fehlgeschlagen',es:'Error de descarga',pt:'Falha no download',ru:'Ошибка скачивания'},
@@ -760,9 +758,8 @@ const S = {
   entries: [],        // { id: number|string, msgctxt, msgid, msgstr, status }
   filter: 'all',
   search: '',
-  page: 1,
-  perPage: 50,
   translating: false,
+  updating: false,
   stopFlag: false,
   // auth / mode
   loggedIn: false,
@@ -772,6 +769,10 @@ const S = {
   guestRaw: null,
   guestFilename: null,
 };
+
+// Virtual table: fixed row height keeps windowing simple/robust — see .vtable-row CSS.
+const ROW_H = 40;
+const ROW_OVERSCAN = 12;
 
 let cfg = {
   preset:     'DeepSeek',
@@ -1102,7 +1103,7 @@ function renderFileList() {
 
 async function selectFile(id) {
   S.activeFileId = id;
-  S.page = 1;
+  resetScroll();
   S.filter = 'all';
   S.search = '';
   document.getElementById('searchInput').value = '';
@@ -1183,7 +1184,7 @@ async function uploadFiles(files) {
         S.guestFilename = data.filename;
         S.activeFileId  = 'guest';
         S.entries = data.entries || [];
-        S.page = 1; S.filter = 'all'; S.search = '';
+        resetScroll(); S.filter = 'all'; S.search = '';
         document.getElementById('searchInput').value = '';
         document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
         document.getElementById('emptyState').style.display = 'none';
@@ -1200,15 +1201,42 @@ async function uploadFiles(files) {
 // ─── Merge-update (incremental) ──────────────────────────────────────────────
 function entryKey(msgctxt, msgid) { return (msgctxt||'') + ' ' + msgid; }
 
+// Pure diff: reused when an old entry with the same (msgctxt,msgid) had a translation,
+// added when the key is brand new, removed when an old key has no match in newEntries.
+// Shared by guest (fully local) and logged-in (local diff + chunked server writes) flows.
+function mergeEntries(oldEntries, newEntries) {
+  const oldMap = new Map();
+  for (const e of oldEntries) oldMap.set(entryKey(e.msgctxt, e.msgid), e.msgstr);
+
+  let added = 0, reused = 0;
+  const matched = new Set();
+  const merged = newEntries.map(e => {
+    const key = entryKey(e.msgctxt, e.msgid);
+    const old = oldMap.get(key);
+    if (old !== undefined) {
+      matched.add(key);
+      if (old) { reused++; return { ...e, msgstr: old, status: 'translated' }; }
+      return { ...e, status: 'untranslated' };
+    }
+    added++;
+    return { ...e, status: e.msgstr ? 'translated' : 'untranslated' };
+  });
+  const removed = oldMap.size - matched.size;
+  return { merged, added, removed, reused };
+}
+
 function handleUpdateFileSelect(input) {
   const file = input.files[0];
   input.value = '';
   if (!file || !file.name.endsWith('.po')) return;
+  if (S.translating) { toast(t('error.busyTranslating'), 'info'); return; }
   if (S.activeFileId === 'guest') updateGuestFile(file);
   else if (S.activeFileId) updateSavedFile(file);
 }
 
 async function updateGuestFile(file) {
+  const btn = document.getElementById('btnUpdateSource');
+  if (btn) { btn.disabled = true; btn.textContent = t('upload.updating'); }
   try {
     const fd = new FormData();
     fd.append('file', file);
@@ -1216,51 +1244,90 @@ async function updateGuestFile(file) {
     const data = await r.json();
     if (data.error) { toast(t('error.mergeFailed')+data.error, 'err'); return; }
 
-    const oldMap = new Map();
-    for (const e of S.entries) oldMap.set(entryKey(e.msgctxt, e.msgid), e.msgstr);
-
-    let added = 0, reused = 0;
-    const matched = new Set();
-    const merged = (data.entries || []).map(e => {
-      const key = entryKey(e.msgctxt, e.msgid);
-      const old = oldMap.get(key);
-      if (old !== undefined) {
-        matched.add(key);
-        if (old) { reused++; return { ...e, msgstr: old, status: 'translated' }; }
-        return e;
-      }
-      added++;
-      return e;
-    });
-    const removed = oldMap.size - matched.size;
+    const { merged, added, removed, reused } = mergeEntries(S.entries, data.entries || []);
 
     S.guestRaw = data.rawContent;
     S.guestFilename = data.filename;
     S.entries = merged;
-    S.page = 1; S.filter = 'all'; S.search = '';
+    resetScroll(); S.filter = 'all'; S.search = '';
     document.getElementById('searchInput').value = '';
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
     updateSrcLangChip(S.entries);
     renderTable(); renderStats();
     toast(t('toast.mergeSummary').replace('{a}', added).replace('{r}', removed).replace('{u}', reused), 'ok');
   } catch(e) { toast(t('error.mergeFailed')+e.message, 'err'); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = t('toolbar.updateSource'); } }
 }
 
+// Logged-in flow: diff happens locally (mergeEntries), only the resulting rows are pushed
+// to the server — in chunks, so we get real per-chunk progress instead of one opaque request.
 async function updateSavedFile(file) {
+  if (S.updating) return;
+  S.updating = true;
+  const btn = document.getElementById('btnUpdateSource');
+  const prog = document.getElementById('runProgress');
+  const progText = document.getElementById('runProgressText');
+  ['btnTranslateAll','btnTranslateUntranslated'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = true; });
+  if (btn) btn.disabled = true;
+  if (prog) prog.style.display = '';
   try {
     const fd = new FormData();
     fd.append('file', file);
-    const r = await fetch('/api/files/'+S.activeFileId+'/merge-update', { method:'POST', body:fd });
-    const data = await r.json();
-    if (data.error) { toast(t('error.mergeFailed')+data.error, 'err'); return; }
+    const parseRes = await fetch('/api/parse', { method:'POST', body:fd });
+    const parseData = await parseRes.json();
+    if (parseData.error) { toast(t('error.mergeFailed')+parseData.error, 'err'); return; }
+
+    const { merged, added, removed, reused } = mergeEntries(S.entries, parseData.entries || []);
+
+    const startRes = await fetch('/api/files/'+S.activeFileId+'/replace-start', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ filename: parseData.filename, rawContent: parseData.rawContent }),
+    });
+    const startData = await startRes.json();
+    if (startData.error) { toast(t('error.mergeFailed')+startData.error, 'err'); return; }
+
+    const CHUNK = 200;
+    const savedEntries = [];
+    let translatedCount = 0;
+    for (let i = 0; i < merged.length; i += CHUNK) {
+      const slice = merged.slice(i, i + CHUNK).map(e => ({ msgctxt: e.msgctxt || '', msgid: e.msgid, msgstr: e.msgstr || '' }));
+      const chunkRes = await fetch('/api/files/'+S.activeFileId+'/replace-chunk', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ entries: slice, target_lang: startData.target_lang }),
+      });
+      const chunkData = await chunkRes.json();
+      if (chunkData.error) throw new Error(chunkData.error);
+      savedEntries.push(...chunkData.entries);
+      translatedCount += chunkData.translatedInChunk;
+      const done = Math.min(i + CHUNK, merged.length);
+      if (progText) progText.textContent = t('progress.updating').replace('{x}', done).replace('{y}', merged.length);
+    }
+
+    const finishRes = await fetch('/api/files/'+S.activeFileId+'/replace-finish', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ entry_count: merged.length, translated_count: translatedCount }),
+    });
+    const finishData = await finishRes.json();
 
     const f = S.files.find(x => x.id === S.activeFileId);
-    if (f) Object.assign(f, data.file);
+    if (f && finishData.file) Object.assign(f, finishData.file);
     renderFileList();
-    await loadEntries(S.activeFileId);
-    const { added, removed, reused } = data.summary;
+
+    S.entries = savedEntries;
+    resetScroll(); S.filter = 'all'; S.search = '';
+    document.getElementById('searchInput').value = '';
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+    updateSrcLangChip(S.entries);
+    renderTable(); renderStats();
+
     toast(t('toast.mergeSummary').replace('{a}', added).replace('{r}', removed).replace('{u}', reused), 'ok');
   } catch(e) { toast(t('error.mergeFailed')+e.message, 'err'); }
+  finally {
+    S.updating = false;
+    ['btnTranslateAll','btnTranslateUntranslated'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
+    if (btn) btn.disabled = false;
+    if (prog) prog.style.display = 'none';
+  }
 }
 
 // ─── Table ────────────────────────────────────────────────────────────────────
@@ -1326,33 +1393,54 @@ function updateSrcLangChip(entries) {
 
 function renderTable() {
   const filtered = getFiltered();
-  const totalPages = Math.max(1, Math.ceil(filtered.length / S.perPage));
-  if (S.page > totalPages) S.page = totalPages;
-  const start = (S.page-1)*S.perPage;
-  const page = filtered.slice(start, start+S.perPage);
+  document.getElementById('vtableSizer').style.height = (filtered.length * ROW_H) + 'px';
+  renderVisibleRows(filtered);
+}
+
+// Only the rows currently scrolled into view (+ overscan buffer) ever touch the DOM —
+// row height is fixed (ROW_H / .vtable-row CSS) so the visible index range is O(1) to compute.
+function renderVisibleRows(filtered) {
+  const wrap = document.getElementById('tableWrap');
+  const scrollTop = wrap.scrollTop;
+  const viewH = wrap.clientHeight || 600;
+  const startIdx = Math.max(0, Math.floor(scrollTop / ROW_H) - ROW_OVERSCAN);
+  const endIdx = Math.min(filtered.length, Math.ceil((scrollTop + viewH) / ROW_H) + ROW_OVERSCAN);
   const ph = t('table.editPlaceholder');
 
-  document.getElementById('tableBody').innerHTML = page.map((e, i) => {
-    const idx = start+i+1;
+  document.getElementById('vtableRows').innerHTML = filtered.slice(startIdx, endIdx).map((e, i) => {
+    const idx = startIdx + i;
     const vId  = e.msgid  ? esc(e.msgid)  : \`<span class="cell-placeholder">\${ph}</span>\`;
     const vStr = e.msgstr ? esc(e.msgstr) : \`<span class="cell-placeholder">\${ph}</span>\`;
-    return \`<tr id="row-\${e.id}">
-      <td class="col-num">\${idx}</td>
-      <td class="col-msgid">
-        <div class="cell-view" onclick="startEdit(this)">\${vId}</div>
+    return \`<div class="vtable-row vtable-row-grid" id="row-\${e.id}" style="top:\${idx*ROW_H}px">
+      <div class="col-num">\${idx+1}</div>
+      <div class="col-msgid">
+        <div class="cell-view" onclick="startEdit(this)" title="\${esc(e.msgid||'')}">\${vId}</div>
         <textarea class="cell-edit" rows="1" oninput="autoResize(this)" onblur="commitEdit(this,'\${e.id}','msgid')">\${esc(e.msgid||'')}</textarea>
-      </td>
-      <td class="col-msgstr">
-        <div class="cell-view" onclick="startEdit(this)">\${vStr}</div>
+      </div>
+      <div class="col-msgstr">
+        <div class="cell-view" onclick="startEdit(this)" title="\${esc(e.msgstr||'')}">\${vStr}</div>
         <textarea class="cell-edit" rows="1" oninput="autoResize(this)" onblur="commitEdit(this,'\${e.id}','msgstr')">\${esc(e.msgstr||'')}</textarea>
-      </td>
-      <td class="col-status">\${badge(e.status)}</td>
-      <td class="col-action"><button class="btn btn-ghost btn-sm" onclick="translateOne('\${e.id}')">\${t('table.translate')}</button></td>
-    </tr>\`;
+      </div>
+      <div class="col-status">\${badge(e.status)}</div>
+      <div class="col-action"><button class="btn btn-ghost btn-sm" onclick="translateOne('\${e.id}')">\${t('table.translate')}</button></div>
+    </div>\`;
   }).join('');
-
-  renderPagination(filtered.length, totalPages);
 }
+
+let _scrollRaf = null;
+function onTableScroll() {
+  if (_scrollRaf) return;
+  _scrollRaf = requestAnimationFrame(() => { _scrollRaf = null; renderVisibleRows(getFiltered()); });
+}
+function resetScroll() {
+  const wrap = document.getElementById('tableWrap');
+  if (wrap) wrap.scrollTop = 0;
+}
+(function bindTableScroll() {
+  const wrap = document.getElementById('tableWrap');
+  if (wrap) wrap.addEventListener('scroll', onTableScroll);
+  window.addEventListener('resize', onTableScroll);
+})();
 
 function startEdit(viewEl) {
   const td = viewEl.parentElement;
@@ -1406,44 +1494,16 @@ function badge(s) {
   return '<span class="badge badge-todo">'+t('badge.untranslated')+'</span>';
 }
 
-function renderPagination(total, totalPages) {
-  const el = document.getElementById('pagination');
-  const totalLabel = t('pagination.total').replace('{n}', total);
-  if (totalPages <= 1) { el.innerHTML = '<span>'+totalLabel+'</span>'; return; }
-  let html = '<span>'+totalLabel+'</span>';
-  html += btn_page(S.page-1, '‹', S.page===1);
-  getPaginationRange(S.page, totalPages).forEach(p => {
-    if (p==='...') html += '<span style="padding:0 4px;color:var(--muted)">…</span>';
-    else html += btn_page(p, p, false, p===S.page);
-  });
-  html += btn_page(S.page+1, '›', S.page===totalPages);
-  el.innerHTML = html;
-}
-function btn_page(p, label, disabled, active=false) {
-  return \`<button class="page-btn\${active?' active':''}" onclick="goPage(\${p})" \${disabled?'disabled':''}>\${label}</button>\`;
-}
-function getPaginationRange(cur, total) {
-  if (total<=7) return Array.from({length:total},(_,i)=>i+1);
-  const r=[1];
-  if (cur>3) r.push('...');
-  for(let i=Math.max(2,cur-1);i<=Math.min(total-1,cur+1);i++) r.push(i);
-  if (cur<total-2) r.push('...');
-  r.push(total);
-  return r;
-}
-function goPage(p) {
-  const t=Math.max(1,Math.ceil(getFiltered().length/S.perPage));
-  S.page=Math.max(1,Math.min(p,t));
-  renderTable();
-}
 function setFilter(f,btn) {
-  S.filter=f; S.page=1;
+  S.filter=f; resetScroll();
   document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   renderTable();
 }
-function onSearch(val) { S.search=val; S.page=1; renderTable(); }
-function autoResize(ta) { ta.style.height='auto'; ta.style.height=ta.scrollHeight+'px'; }
+function onSearch(val) { S.search=val; resetScroll(); renderTable(); }
+// Capped, not unlimited growth — an edit textarea that grows past the fixed row height
+// would break the virtual table's positioning math. Long content scrolls internally instead.
+function autoResize(ta) { ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,150)+'px'; }
 
 async function switchTargetLang(lang) {
   cfg.lang = lang;
@@ -1490,8 +1550,12 @@ function renderStats() {
      <span class="stat"><span class="stat-dot dot-todo"></span><b>\${todo}</b> \${t('stats.untranslated')}</span>
      <span class="stat"><span class="stat-dot dot-fail"></span><b>\${fail}</b> \${t('stats.failed')}</span>
      <span class="stat"><span class="stat-dot dot-total"></span><b>\${total}</b> \${t('stats.total')}</span>\`;
-  const pct = total>0 ? done/total*100 : 0;
-  document.getElementById('progressInner').style.width = pct+'%';
+  if (!S.translating) {
+    // While a translation run is active, startTranslation() owns this bar's width
+    // (run progress) instead of the aggregate done/total ratio — see there.
+    const pct = total>0 ? done/total*100 : 0;
+    document.getElementById('progressInner').style.width = pct+'%';
+  }
   const f = S.files.find(x=>x.id===S.activeFileId);
   if (f) { f.translated_count=done; f.entry_count=total; renderFileList(); }
 }
@@ -1550,11 +1614,23 @@ function stopTranslation() { S.stopFlag = true; }
 async function startTranslation(entries) {
   if (!cfg.apiKey) { openSettings(); toast(t('error.noApiKey'), 'err'); return; }
   if (S.translating) return;
+  if (S.updating) { toast(t('error.busyUpdating'), 'info'); return; }
   if (!entries.length) { toast(t('error.noEntries'), 'info'); return; }
 
   S.translating=true; S.stopFlag=false;
-  ['btnTranslateAll','btnTranslateUntranslated'].forEach(id=>{ document.getElementById(id).disabled=true; });
+  const runTotal = entries.length;
+  let processed = 0;
+  const prog = document.getElementById('runProgress');
+  const progText = document.getElementById('runProgressText');
+  const progressInner = document.getElementById('progressInner');
+  const updateRunProgress = () => {
+    if (progText) progText.textContent = t('progress.translating').replace('{x}', processed).replace('{y}', runTotal);
+    if (progressInner) progressInner.style.width = (runTotal>0 ? processed/runTotal*100 : 0)+'%';
+  };
+  ['btnTranslateAll','btnTranslateUntranslated','btnUpdateSource'].forEach(id=>{ document.getElementById(id).disabled=true; });
   document.getElementById('btnStop').style.display='';
+  if (prog) prog.style.display = '';
+  updateRunProgress();
 
   try {
     // Build batches
@@ -1587,17 +1663,21 @@ async function startTranslation(entries) {
         } catch(err) {
           batch.forEach(e=>{ e.status='failed'; setRowBadge(e.id,'failed'); });
           toast(t('error.batchFailed')+err.message,'err');
+        } finally {
+          processed += batch.length;
         }
       }));
 
+      updateRunProgress();
       renderStats();
       if (i+concur<batches.length && cfg.delay>0) await sleep(cfg.delay);
     }
     toast(S.stopFlag ? t('toast.stopped') : t('toast.done'),'ok');
   } finally {
     S.translating=false; S.stopFlag=false;
-    ['btnTranslateAll','btnTranslateUntranslated'].forEach(id=>{ document.getElementById(id).disabled=false; });
+    ['btnTranslateAll','btnTranslateUntranslated','btnUpdateSource'].forEach(id=>{ document.getElementById(id).disabled=false; });
     document.getElementById('btnStop').style.display='none';
+    if (prog) prog.style.display = 'none';
     renderStats();
   }
 }
